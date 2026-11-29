@@ -1,0 +1,5 @@
+forecast_window: 3
+
+confidence_threshold: 80
+
+forecast_method: moving_average
