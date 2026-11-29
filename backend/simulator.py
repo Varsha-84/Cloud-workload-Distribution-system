@@ -25,7 +25,16 @@ def simulate_requests(
             servers
         )
 
+        import random
+
         server.active_connections += 1
+
+        # simulate request completion
+        if random.random() < 0.7:
+            server.active_connections = max(
+                0,
+                server.active_connections - 1
+            )
 
         assignments.append(server.id)
 
