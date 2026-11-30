@@ -31,3 +31,23 @@ def calculate_fairness(servers):
     )
 
     return numerator / denominator
+
+def generate_results(
+        algorithm,
+        servers):
+
+    return {
+        "algorithm": algorithm,
+        "server_loads": [
+            s.active_connections
+            for s in servers
+        ],
+        "load_variance":
+        calculate_load_variance(
+            servers
+        ),
+        "fairness":
+        calculate_fairness(
+            servers
+        )
+    }

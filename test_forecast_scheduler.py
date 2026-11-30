@@ -18,7 +18,7 @@ scheduler = ForecastAwareScheduler()
 selected = scheduler.select_server(
     servers,
     predicted_load=250,
-    confidence=0.90
+    confidence=0.50
 )
 
 print(
