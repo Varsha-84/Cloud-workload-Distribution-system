@@ -36,3 +36,27 @@ class P2CScheduler:
             key=lambda s:
             s.active_connections
         )
+
+class ForecastAwareScheduler:
+
+    def select_server(
+            self,
+            servers,
+            predicted_load,
+            confidence):
+
+        # Low confidence
+        if confidence < 0.80:
+
+            return min(
+                servers,
+                key=lambda s:
+                s.active_connections
+            )
+
+        # High confidence
+        return min(
+            servers,
+            key=lambda s:
+            s.active_connections / s.weight
+        )
