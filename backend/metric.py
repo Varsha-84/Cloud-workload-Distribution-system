@@ -31,3 +31,83 @@ def calculate_fairness(servers):
     )
 
     return numerator / denominator
+
+
+def calculate_average_response_time(response_times):
+
+    if not response_times:
+        return 0
+
+    return (
+        sum(response_times)
+        / len(response_times)
+    )
+
+
+def calculate_throughput(
+        total_requests,
+        simulation_time):
+
+    if simulation_time == 0:
+        return 0
+
+    return (
+        total_requests
+        / simulation_time
+    )
+
+
+def calculate_max_load(servers):
+
+    loads = [
+        s.active_connections
+        for s in servers
+    ]
+
+    return max(loads)
+
+
+def calculate_min_load(servers):
+
+    loads = [
+        s.active_connections
+        for s in servers
+    ]
+
+    return min(loads)
+
+
+def calculate_load_imbalance(servers):
+
+    loads = [
+        s.active_connections
+        for s in servers
+    ]
+
+    return max(loads) - min(loads)
+
+
+def calculate_recovery_time(
+        load_history,
+        threshold=5):
+
+    """
+    load_history example:
+    [
+        [20,22,18,21],
+        [90,5,10,7],   # spike
+        [25,23,21,24],
+        [22,22,21,23]
+    ]
+    """
+
+    for step, loads in enumerate(load_history):
+
+        if (
+            max(loads)
+            - min(loads)
+        ) <= threshold:
+
+            return step
+
+    return -1
