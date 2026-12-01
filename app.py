@@ -3,7 +3,20 @@ import pandas as pd
 
 from backend.database import (
     initialize_database,
-    get_results
+    get_results,
+    save_result
+)
+
+from backend.simulator import (
+    Server,
+    run_simulation
+)
+
+from backend.scheduler import (
+    RoundRobinScheduler,
+    LeastConnectionScheduler,
+    WeightedLeastConnectionScheduler,
+    P2CScheduler
 )
 
 # --------------------------
@@ -42,8 +55,7 @@ selected_scheduler = st.sidebar.selectbox(
         "Round Robin",
         "Least Connections",
         "Weighted Least Connections",
-        "P2C",
-        "Forecast-Aware"
+        "P2C"
     ]
 )
 
@@ -65,21 +77,79 @@ run_button = st.sidebar.button(
 )
 
 # --------------------------
-# Run Button Status
+# Run Simulation
 # --------------------------
 
 if run_button:
 
-    st.success(
-        f"Simulation started using {selected_scheduler}"
+    servers = [
+        Server(1, 100),
+        Server(2, 100),
+        Server(3, 100),
+        Server(4, 100)
+    ]
+
+    workload = [50] * (total_requests // 50)
+
+    if selected_scheduler == "Round Robin":
+        scheduler = RoundRobinScheduler()
+
+    elif selected_scheduler == "Least Connections":
+        scheduler = LeastConnectionScheduler()
+
+    elif selected_scheduler == "Weighted Least Connections":
+        scheduler = WeightedLeastConnectionScheduler()
+
+    elif selected_scheduler == "P2C":
+        scheduler = P2CScheduler()
+
+    result = run_simulation(
+        scheduler,
+        servers,
+        workload
     )
 
-    st.info(
-        f"Forecasting: {'Enabled' if forecast_enabled else 'Disabled'}"
+    throughput = total_requests / len(workload)
+
+    save_result(
+        selected_scheduler,
+        int(forecast_enabled),
+        result["avg_response_time"],
+        result["fairness"],
+        result["load_variance"],
+        throughput,
+        0
     )
 
-    st.info(
-        f"Total Requests: {total_requests}"
+    st.success("✅ Simulation Completed")
+
+    st.subheader("Current Simulation Result")
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Response Time",
+        f"{result['avg_response_time']:.4f}"
+    )
+
+    col2.metric(
+        "Fairness",
+        f"{result['fairness']:.4f}"
+    )
+
+    col3.metric(
+        "Load Variance",
+        f"{result['load_variance']:.4f}"
+    )
+
+    st.write("### Server Loads")
+
+    st.bar_chart(
+        pd.DataFrame(
+            {
+                "Load": result["server_loads"]
+            }
+        )
     )
 
 # --------------------------
@@ -111,33 +181,31 @@ if results:
         }
     )
 
+    st.markdown("---")
+
     st.subheader("Performance Summary")
 
     col1, col2, col3, col4 = st.columns(4)
 
-    with col1:
-        st.metric(
-            "Avg Response Time",
-            f"{df['Response Time'].mean():.2f}"
-        )
+    col1.metric(
+        "Avg Response Time",
+        f"{df['Response Time'].mean():.2f}"
+    )
 
-    with col2:
-        st.metric(
-            "Avg Fairness",
-            f"{df['Fairness'].mean():.3f}"
-        )
+    col2.metric(
+        "Avg Fairness",
+        f"{df['Fairness'].mean():.3f}"
+    )
 
-    with col3:
-        st.metric(
-            "Avg Throughput",
-            f"{df['Throughput'].mean():.2f}"
-        )
+    col3.metric(
+        "Avg Throughput",
+        f"{df['Throughput'].mean():.2f}"
+    )
 
-    with col4:
-        st.metric(
-            "Avg Recovery Time",
-            f"{df['Recovery Time'].mean():.2f}"
-        )
+    col4.metric(
+        "Avg Recovery Time",
+        f"{df['Recovery Time'].mean():.2f}"
+    )
 
     st.markdown("---")
 
@@ -156,7 +224,6 @@ if results:
 
     with col1:
         st.write("### Response Time")
-
         st.bar_chart(
             df.groupby(
                 "Scheduler"
@@ -164,21 +231,17 @@ if results:
         )
 
     with col2:
-        st.write("### Fairness Index")
-
+        st.write("### Fairness")
         st.bar_chart(
             df.groupby(
                 "Scheduler"
             )["Fairness"].mean()
         )
 
-    st.markdown("---")
-
     col3, col4 = st.columns(2)
 
     with col3:
         st.write("### Throughput")
-
         st.bar_chart(
             df.groupby(
                 "Scheduler"
@@ -187,7 +250,6 @@ if results:
 
     with col4:
         st.write("### Recovery Time")
-
         st.bar_chart(
             df.groupby(
                 "Scheduler"
@@ -198,8 +260,4 @@ else:
 
     st.warning(
         "No experiment data found in the database."
-    )
-
-    st.info(
-        "Run simulations and save results to view analytics."
     )
