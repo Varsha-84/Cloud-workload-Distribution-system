@@ -91,16 +91,6 @@ def calculate_recovery_time(
         load_history,
         threshold=5):
 
-    """
-    load_history example:
-    [
-        [20,22,18,21],
-        [90,5,10,7],   # spike
-        [25,23,21,24],
-        [22,22,21,23]
-    ]
-    """
-
     for step, loads in enumerate(load_history):
 
         if (
@@ -111,3 +101,24 @@ def calculate_recovery_time(
             return step
 
     return -1
+
+
+def generate_results(
+        algorithm,
+        servers):
+
+    return {
+        "algorithm": algorithm,
+        "server_loads": [
+            s.active_connections
+            for s in servers
+        ],
+        "load_variance":
+            calculate_load_variance(
+                servers
+            ),
+        "fairness":
+            calculate_fairness(
+                servers
+            )
+    }
