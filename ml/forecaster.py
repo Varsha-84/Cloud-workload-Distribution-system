@@ -5,11 +5,14 @@ from ml.confidence import (
     should_fallback
 )
 
+from ml.model import (
+    LSTMForecaster
+)
+
 
 def forecast_workload(data, window=3):
     """
-    Predict next workload using Moving Average.
-    Ignores NaN values.
+    Moving Average Forecast
     """
 
     clean_data = []
@@ -26,6 +29,7 @@ def forecast_workload(data, window=3):
         return 0
 
     if len(clean_data) < window:
+
         return round(
             clean_data[-1],
             2
@@ -37,12 +41,15 @@ def forecast_workload(data, window=3):
         sum(recent) / len(recent)
     )
 
-    return round(prediction, 2)
+    return round(
+        prediction,
+        2
+    )
 
 
 def last_value_forecast(data):
     """
-    Return latest valid workload value.
+    Last Value Forecast
     """
 
     clean_data = []
@@ -64,17 +71,42 @@ def last_value_forecast(data):
     )
 
 
+def lstm_forecast(data):
+    """
+    LSTM Forecast
+    """
+
+    model = (
+        LSTMForecaster()
+    )
+
+    model.train(data)
+
+    prediction = (
+        model.predict(data)
+    )
+
+    return round(
+        prediction,
+        2
+    )
+
+
 def compare_forecasts(data):
     """
-    Compare multiple forecasting methods.
+    Compare all forecasting methods
     """
 
     return {
+
         "moving_average":
             forecast_workload(data),
 
         "last_value":
-            last_value_forecast(data)
+            last_value_forecast(data),
+
+        "lstm":
+            lstm_forecast(data)
     }
 
 
@@ -82,12 +114,12 @@ def forecast_and_decide(
         data,
         actual):
     """
-    Generate forecast output
-    in common project format.
+    Generate team integration output.
+    Uses LSTM as primary forecast.
     """
 
     prediction = (
-        forecast_workload(data)
+        lstm_forecast(data)
     )
 
     confidence_percent = (
@@ -109,6 +141,7 @@ def forecast_and_decide(
     )
 
     return {
+
         "predicted_load":
             prediction,
 
